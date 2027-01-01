@@ -45,8 +45,8 @@ h1,h2,.n{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:70
 .foot{position:sticky;bottom:0;background:var(--bg);padding:12px 0 16px;margin-top:20px}
 .foot button{width:100%;min-height:56px;font-size:20px}
 #resume{width:100%;min-height:56px;margin-bottom:22px;background:var(--ink);color:var(--bg)}
-.pwa{border:1px solid var(--line);border-radius:10px;padding:12px 44px 12px 12px;margin-bottom:12px;position:relative;font-size:15px}
-.pwa .px{position:absolute;top:6px;right:6px;width:34px;height:34px;min-height:34px;padding:0;background:none;color:var(--mut)}
+.pwa{border:1px solid var(--line);border-radius:10px;padding:12px 52px 12px 12px;margin-bottom:12px;position:relative;font-size:15px}
+.pwa .px{position:absolute;top:4px;right:4px;width:40px;height:40px;min-height:40px;padding:0;background:none;color:var(--mut)}
 .pwa b{font-weight:600}
 .pwa #pwainstall{margin-top:8px;width:100%;min-height:40px}
 .hist{border-top:1px solid var(--line);padding:12px 0;display:flex;justify-content:space-between;gap:12px}.hist small{color:var(--mut);font-size:14px;display:block}.hist .n{font-size:24px;white-space:nowrap}
@@ -298,7 +298,7 @@ addEventListener('appinstalled',()=>{installEvt=null;hidePwa()});
 function hidePwa(){$('pwa').hidden=true}
 function drawPwa(){
   const saved=()=>{try{return !!localStorage.getItem(HINTK)}catch(e){return true}};
-  const on=!standalone()&&!saved()&&!(S.match&&st);
+  const on=!standalone()&&!S.pwaOff&&!saved()&&!(S.match&&st);
   $('pwa').hidden=!on;
   if(!on)return;
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!/crios|fxios/i.test(navigator.userAgent);
@@ -422,7 +422,7 @@ const A={
   },
   stats(){ask(`<h2>Statisztika</h2>${table()}<div class="seg"><button data-a="close">Bezárás</button></div>`)},
   close(){$('dlg').close();botNext()}, // a leg/set dialógus után nem fut draw(), ezért itt kell ütemezni
-  hintoff(){try{localStorage.setItem(HINTK,'1')}catch(e){}hidePwa()},
+  hintoff(){try{localStorage.setItem(HINTK,'1')}catch(e){}S.pwaOff=1;hidePwa()},
   install(){if(installEvt){installEvt.prompt();installEvt=null;$('pwainstall').hidden=true}}
 };
 document.addEventListener('click',e=>{

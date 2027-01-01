@@ -1,6 +1,6 @@
 {
   "name": "Darts számláló",
-  "short_name": "Darts",
+  "short_name": "Darts számláló",
   "description": "301, 501, 701 és Cricket darts-számláló legekkel, szettekkel és robotjátékosokkal.",
   "lang": "hu",
   "start_url": "./",
