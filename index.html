@@ -295,6 +295,7 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedi
 let installEvt=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(!$('pwa').hidden)$('pwainstall').hidden=false});
 addEventListener('appinstalled',()=>{installEvt=null;hidePwa()});
+if(standalone()){const t=document.querySelector('meta[name=theme-color]');if(t)t.content='#131211'} // telepítve az eszközsáv sötét legyen, ne piros
 function hidePwa(){$('pwa').hidden=true}
 function drawPwa(){
   const saved=()=>{try{return !!localStorage.getItem(HINTK)}catch(e){return true}};
