@@ -1,0 +1,17 @@
+{
+  "name": "Darts számláló",
+  "short_name": "Darts",
+  "description": "301, 501, 701 és Cricket darts-számláló legekkel, szettekkel és robotjátékosokkal.",
+  "lang": "hu",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#131211",
+  "theme_color": "#cf1f2e",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
