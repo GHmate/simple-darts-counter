@@ -294,9 +294,10 @@ const HINTK='darts-pwa-hint';
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true;
 let installEvt=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(!$('pwa').hidden)$('pwainstall').hidden=false});
-addEventListener('appinstalled',()=>{installEvt=null;hidePwa()});
+addEventListener('appinstalled',()=>{installEvt=null;pwaOff()});
 if(standalone()){const t=document.querySelector('meta[name=theme-color]');if(t)t.content='#131211'} // telepítve az eszközsáv sötét legyen, ne piros
 function hidePwa(){$('pwa').hidden=true}
+function pwaOff(){S.pwaOff=1;try{localStorage.setItem(HINTK,'1')}catch(e){}hidePwa();save()} // elnyomás rögzítve, csak elrejtés nem elég
 function drawPwa(){
   const saved=()=>{try{return !!localStorage.getItem(HINTK)}catch(e){return true}};
   const on=!standalone()&&!S.pwaOff&&!saved()&&!(S.match&&st);
@@ -423,8 +424,8 @@ const A={
   },
   stats(){ask(`<h2>Statisztika</h2>${table()}<div class="seg"><button data-a="close">Bezárás</button></div>`)},
   close(){$('dlg').close();botNext()}, // a leg/set dialógus után nem fut draw(), ezért itt kell ütemezni
-  hintoff(){try{localStorage.setItem(HINTK,'1')}catch(e){}S.pwaOff=1;hidePwa()},
-  install(){if(installEvt){installEvt.prompt();installEvt=null;$('pwainstall').hidden=true}}
+  hintoff(){pwaOff()},
+  install(){if(!installEvt)return;const e=installEvt;installEvt=null;$('pwainstall').hidden=true;e.prompt();e.userChoice?.then(c=>{if(c.outcome==='accepted')pwaOff()}).catch(()=>{})},
 };
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');
