@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Darts számláló</title>
+<meta name="claude:search" content="Darts számláló telefonra: 301, 501, 701 és Cricket, 1-6 játékossal, legekkel és szettekkel. A dobásokat gombokkal, a táblára koppintva vagy körönkénti összeggel lehet beírni; van visszavonás, kiszállótipp, statisztika és meccselőzmény. Piros, fekete és zöld dartstábla színvilág, nagy számokkal. Darts scorer, dart scoreboard, X01 and cricket counter.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#131211);--ink:light-dark(#171513,#f6f3ee);--mut:light-dark(#5f5a54,#b0a9a0);--key:light-dark(#eeebe6,#2a2725);--line:light-dark(#d8d3cb,#3b3734);--red:#cf1f2e;--green:#0a7145}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{border:0;border-radius:8px;background:var(--key);min-height:44px;padding:0 12px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;font-weight:600}
+button:active{filter:brightness(.85)}button:disabled{opacity:.35}
+:focus-visible{outline:3px solid light-dark(#171513,#fff);outline-offset:-3px}
+h1,h2,.n{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+.go{background:var(--green);color:#fff}.on{background:var(--red)!important;color:#fff}
+.plain{background:none}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#setup header{background:var(--red);color:#fff;height:230px;position:relative;overflow:hidden}
+#setup header h1{position:absolute;left:max(16px,calc(50% - 264px));bottom:20px;font-size:44px;width:4.2em}
+#hero{position:absolute;width:440px;height:440px;top:-70px;left:calc(50% + 22px)}
+.wrap{max-width:560px;margin:auto;padding:20px 16px 0}
+.wrap h2{font-size:24px;margin:26px 0 10px}.wrap h2:first-child{margin-top:0}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}.seg button{padding:0 4px}
+.row{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.row input{flex:1;height:48px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 12px;font-size:17px}
+.row .sq{width:48px;height:48px;padding:0;flex:none}
+.opt{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr);align-items:center;gap:8px;margin-top:8px}
+.step{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;text-align:center}.step b{font:700 26px "Barlow Condensed",sans-serif}.step button{font-size:22px}
+.foot{position:sticky;bottom:0;background:var(--bg);padding:12px 0 16px;margin-top:20px}
+.foot button{width:100%;min-height:56px;font-size:20px}
+#resume{width:100%;min-height:56px;margin-bottom:22px;background:var(--ink);color:var(--bg)}
+.hist{border-top:1px solid var(--line);padding:12px 0;display:flex;justify-content:space-between;gap:12px}.hist small{color:var(--mut);font-size:14px;display:block}.hist .n{font-size:24px;white-space:nowrap}
+.mut{color:var(--mut)}
+</style>
+<main id="setup">
+  <header><svg id="hero" viewBox="-116 -116 232 232" aria-hidden="true"></svg><h1>Darts számláló</h1></header>
+  <div class="wrap">
+    <button id="resume" data-a="resume" hidden>Félbehagyott meccs folytatása</button>
+    <h2>Játékosok</h2>
+    <div id="names"></div>
+    <div class="row"><button data-a="add" id="add" style="flex:1">Játékos hozzáadása</button><button data-a="shuffle" id="shuffle" style="flex:1">Sorrend sorsolása</button></div>
+    <h2>Játék</h2>
+    <div class="seg" id="mode"></div>
+    <div id="x01">
+      <div class="opt"><span>Beszálló</span><div class="seg" id="in"></div></div>
+      <div class="opt"><span>Kiszálló</span><div class="seg" id="out"></div></div>
+    </div>
+    <div class="opt"><span>Leg a győzelemhez</span><div class="step" id="legs"></div></div>
+    <div class="opt"><span>Szett a győzelemhez</span><div class="step" id="sets"></div></div>
+    <div class="foot"><button class="go" data-a="start" id="start">Meccs indítása</button></div>
+    <div id="past"></div>
+  </div>
+</main>
+
+<style>
+#game{height:100%;display:flex;flex-direction:column;max-width:620px;margin:auto;overflow:hidden}
+.bar{display:flex;align-items:center;justify-content:space-between;flex:none}.bar span{font-size:14px;text-align:center;color:var(--mut)}
+#players{flex:1 1 0;min-height:112px;display:grid;gap:3px;overflow:auto}
+.pl{background:var(--key);padding:6px 12px;display:flex;flex-direction:column;justify-content:center;container-type:size;overflow:hidden}
+.pl .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;justify-content:space-between;gap:6px;line-height:1.25}
+.pl .nm i{font-style:normal;overflow:hidden;text-overflow:ellipsis}
+.pl .n{font-size:min(56cqh,46cqw);line-height:.98}
+.pl small{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+#visit{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.1fr);gap:4px;padding:6px 6px 2px;text-align:center}
+#visit>*{height:42px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;font:700 24px/1 "Barlow Condensed",sans-serif}
+#visit .tip{border-style:dashed;color:light-dark(#0a7145,#5fd3a0)}#visit .sum{border:0;background:var(--ink);color:var(--bg)}
+#msg{flex:none;min-height:24px;text-align:center;font-size:15px;font-weight:600;padding:1px 8px}
+#pad{flex:none;padding:2px 6px 8px;display:grid;gap:5px}
+.keys{display:grid;gap:5px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.keys button{min-height:clamp(44px,7.4vh,60px);padding:0;font:700 25px/1 "Barlow Condensed",sans-serif}
+.keys .w{font-size:18px;letter-spacing:-.01em}
+.k3{grid-template-columns:repeat(3,minmax(0,1fr))}.k4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.q button{min-height:44px;font-size:21px;background:none;border:1px solid var(--line)}
+#board{display:block;margin:auto;width:min(100%,50vh);aspect-ratio:1;touch-action:manipulation;cursor:pointer}
+#board [data-n]:active{opacity:.6}
+.ck{flex:1 1 0;min-height:236px;display:grid;grid-template-rows:minmax(48px,1.5fr) repeat(7,minmax(25px,1fr));text-align:center;overflow:auto}
+.ck>div{display:grid;border-bottom:1px solid var(--line);align-items:stretch}.ck>div>*{display:grid;place-items:center;overflow:hidden}
+.ck .hd span{white-space:nowrap;text-overflow:ellipsis;max-width:100%;overflow:hidden;font-size:14px;font-weight:600;line-height:1.1;padding:0 3px}.ck .hd b{font:700 28px/1 "Barlow Condensed",sans-serif}
+.ck .cur{background:color-mix(in srgb,var(--red) 16%,transparent)}
+.ck .lab{font:700 23px/1 "Barlow Condensed",sans-serif}.ck .dead{opacity:.35}
+.ck svg{height:22px;width:22px;stroke:currentColor;stroke-width:2.6;fill:none;stroke-linecap:round}
+#end header{background:var(--red);color:#fff;padding:34px 16px 28px;text-align:center}#end header h1{font-size:50px;overflow-wrap:anywhere}#end header p{margin:6px 0 0;font-size:18px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right;font-weight:500}td:first-child,th:first-child{text-align:left;font-weight:400;color:var(--mut)}th{font-weight:600}
+dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);width:min(94vw,520px);padding:20px;max-height:88%}dialog::backdrop{background:#000a}
+dialog h2{font-size:30px;margin-bottom:8px}dialog .seg{margin-top:16px}dialog .seg button{min-height:52px}
+</style>
+<main id="game" hidden></main>
+<main id="end" hidden></main>
+<dialog id="dlg"></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const KEY='darts-v1',CK=[20,19,18,17,16,15,25],RING=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+const BAD=[163,166,169,172,173,175,176,178,179];
+const OUT={double:'Dupla',master:'Dupla/tripla',straight:'Sima'},IN={straight:'Sima',double:'Dupla'};
+let S={cfg:{mode:'501',in:'straight',out:'double',legs:3,sets:1},names:['Játékos 1','Játékos 2'],match:null,view:'setup',input:'keys',hist:[]};
+let mult=1,typed='',msg='',st=null;
+
+/* ---------- Szabályok: az állás mindig a dobások listájából épül fel ---------- */
+function fresh(m){
+  const x=m.cfg.mode!=='cricket';
+  return {x,cur:0,starter:0,setStarter:0,leg:1,set:1,win:null,visit:null,note:null,
+    p:m.names.map(()=>({score:x?+m.cfg.mode:0,isIn:m.cfg.in!=='double',marks:{},legs:0,sets:0,setsLegs:0,darts:0,legDarts:0,pts:0,f9p:0,f9d:0,c180:0,c140:0,c100:0,hv:0,hc:0,att:0,hit:0,mk:0,best:0,last:null}))};
+}
+function newLeg(st,m){
+  for(const p of st.p){p.score=st.x?+m.cfg.mode:0;p.isIn=m.cfg.in!=='double';p.marks={};p.legDarts=0;p.last=null}
+  st.cur=st.starter;st.visit=null;
+}
+function closeVisit(st,pts,n){
+  const p=st.p[st.cur];
+  if(st.x&&p.legDarts<9){p.f9p+=pts;p.f9d+=n}
+  p.darts+=n;p.legDarts+=n;p.pts+=pts;p.last=pts;p.hv=Math.max(p.hv,pts);
+  if(st.x){if(pts===180)p.c180++;else if(pts>=140)p.c140++;else if(pts>=100)p.c100++}
+  st.visit=null;
+}
+function winLeg(st,m){
+  const i=st.cur,p=st.p[i];
+  p.legs++;p.setsLegs++;if(!p.best||p.legDarts<p.best)p.best=p.legDarts;
+  st.note={t:'leg',i,darts:p.legDarts,co:st.x?p.last:null};
+  const L=st.p.length;
+  if(p.setsLegs>=m.cfg.legs){
+    p.sets++;st.note.t='set';
+    if(p.sets>=m.cfg.sets){st.win=i;st.note.t='win';return}
+    st.p.forEach(q=>q.setsLegs=0);st.set++;st.leg=1;st.setStarter=(st.setStarter+1)%L;st.starter=st.setStarter;
+  }else{st.leg++;st.starter=(st.starter+1)%L}
+  newLeg(st,m);
+}
+function next(st){st.cur=(st.cur+1)%st.p.length}
+function apply(st,m,e){
+  if(st.win!=null)return;
+  st.note=null;const p=st.p[st.cur];
+  if('v' in e){ // teljes kör összege
+    const r=p.score-e.v;
+    if(e.bust||r<0||(r===1&&m.cfg.out!=='straight')){st.note={t:'bust',i:st.cur};closeVisit(st,0,3);next(st);return}
+    if(e.v)p.isIn=true;
+    p.score=r;closeVisit(st,e.v,e.n||3);
+    if(r===0){p.hc=Math.max(p.hc,e.v);winLeg(st,m)}else next(st);
+    return;
+  }
+  const [k,n]=e.d;
+  if(!st.visit)st.visit={d:[],start:p.score,inn:p.isIn};
+  st.visit.d.push(e.d);const c=st.visit.d.length;
+  if(st.x){
+    const s=p.score,o=m.cfg.out;
+    if(o==='double'&&p.isIn&&(s===50||(s<=40&&s%2===0)))p.att++;
+    if(!p.isIn&&k===2&&n)p.isIn=true;
+    const r=s-(p.isIn?k*n:0);
+    if(r<0||(r===1&&o!=='straight')||(r===0&&((o==='double'&&k!==2)||(o==='master'&&k<2)))){
+      p.score=st.visit.start;p.isIn=st.visit.inn;st.note={t:'bust',i:st.cur};closeVisit(st,0,3);next(st);return;
+    }
+    p.score=r;
+    if(r===0){const co=st.visit.start;p.hc=Math.max(p.hc,co);if(o==='double')p.hit++;closeVisit(st,co,c);winLeg(st,m);return}
+    if(c===3){closeVisit(st,st.visit.start-r,3);next(st)}
+  }else{
+    if(CK.includes(n)){
+      const had=p.marks[n]||0,need=Math.max(0,3-had),close=Math.min(k,need),extra=k-close;
+      p.marks[n]=had+close;p.mk+=close;
+      if(extra&&st.p.some(q=>q!==p&&(q.marks[n]||0)<3)){p.score+=extra*n;p.mk+=extra}
+    }
+    if(CK.every(q=>p.marks[q]>=3)&&st.p.every(q=>q===p||p.score>=q.score)){closeVisit(st,p.score-st.visit.start,c);winLeg(st,m);return}
+    if(c===3){closeVisit(st,p.score-st.visit.start,3);next(st)}
+  }
+}
+function replay(m){const s=fresh(m);for(const e of m.log)apply(s,m,e);return s}
+
+/* ---------- Kiszállótipp ---------- */
+const DARTS=[];for(let n=1;n<=20;n++)for(const k of[1,2,3])DARTS.push([k,n]);DARTS.push([1,25],[2,25]);
+const FIN={20:0,16:0,18:1,12:1,10:1,8:1,4:1.5,6:2,14:2,2:2.5,25:6};
+const lead=([k,n])=>n===25?(k===1?3:8):k===1?1+(20-n)*.05:k===3?3+(20-n)*.3:9;
+const last=([k,n],o)=>k===2?(FIN[n]??4)+(o==='straight'?2:0):k===1?0:3+(20-n)*.1;
+const memo={};
+function route(s,left,o){
+  const id=s+'/'+left+o;if(id in memo)return memo[id];
+  const fin={};for(const d of DARTS)if(o==='straight'||d[0]===2||(o==='master'&&d[0]===3)){const v=d[0]*d[1];if(!fin[v]||last(d,o)<last(fin[v],o))fin[v]=d}
+  let best=null,bc=1e9;const take=(a,c)=>{if(c<bc){bc=c;best=a}};
+  if(fin[s])best=[fin[s]];
+  if(!best&&left>1)for(const a of DARTS){const f=fin[s-a[0]*a[1]];if(f)take([a,f],lead(a)+last(f,o))}
+  if(!best&&left>2)for(const a of DARTS)for(const b of DARTS){const x=a[0]*a[1],y=b[0]*b[1];if(x<y)continue;const f=fin[s-x-y];if(f)take([a,b,f],lead(a)+lead(b)+last(f,o))}
+  return memo[id]=best;
+}
+const nm=([k,n])=>!n?'0':n===25?(k===2?'Bull':'25'):['','','D','T'][k]+n;
+
+/* ---------- Mentés ---------- */
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}window.claude?.hot?.snapshot?.(()=>S)}
+function record(){
+  const m=S.match;S.hist=S.hist.filter(h=>h.id!==m.id);
+  if(st.win!=null)S.hist.unshift({id:m.id,at:m.end||(m.end=Date.now()),mode:m.cfg.mode,win:st.win,names:m.names,res:st.p.map(p=>m.cfg.sets>1?p.sets:p.legs),avg:st.p.map(p=>avg(p,st.x))});
+  S.hist=S.hist.slice(0,50);
+}
+const f1=x=>x.toFixed(1).replace('.',',');
+const avg=(p,x)=>p.darts?(x?f1(p.pts/p.darts*3):f1(p.mk/p.darts*3)):'–';
+
+/* ---------- Tábla rajza ---------- */
+function board(){
+  const pt=(r,a)=>{a=(a-90)*Math.PI/180;return (r*Math.cos(a)).toFixed(2)+' '+(r*Math.sin(a)).toFixed(2)};
+  const seg=(r1,r2,a,f,k,n)=>`<path d="M${pt(r1,a-9)}L${pt(r2,a-9)}A${r2} ${r2} 0 0 1 ${pt(r2,a+9)}L${pt(r1,a+9)}A${r1} ${r1} 0 0 0 ${pt(r1,a-9)}Z" fill="${f}" stroke="#b9b4aa" stroke-width=".6" data-k="${k}" data-n="${n}"/>`;
+  let h='<circle r="115" fill="#171513" data-k="1" data-n="0"/>';
+  RING.forEach((n,i)=>{const a=i*18,b=i%2===0,c=b?'#171513':'#efe2c4',d=b?'#cf1f2e':'#0a7145';
+    h+=seg(16,49,a,c,1,n)+seg(49,63,a,d,3,n)+seg(63,84,a,c,1,n)+seg(84,99,a,d,2,n);
+    const [x,y]=pt(107,a).split(' ');h+=`<text x="${x}" y="${y}" dy="4" text-anchor="middle" fill="#fff" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="12" pointer-events="none">${n}</text>`});
+  return h+'<circle r="16" fill="#0a7145" stroke="#b9b4aa" stroke-width=".6" data-k="1" data-n="25"/><circle r="8" fill="#cf1f2e" stroke="#b9b4aa" stroke-width=".6" data-k="2" data-n="25"/>';
+}
+const BOARD=board();$('hero').innerHTML=BOARD;
+
+/* ---------- Kezdőképernyő ---------- */
+const seg=(id,o,v)=>$(id).innerHTML=Object.entries(o).map(([k,t])=>`<button data-a="cfg" data-f="${id}" data-v="${k}" class="${k===v?'on':''}" aria-pressed="${k===v}">${t}</button>`).join('');
+const step=(id,v,t)=>$(id).innerHTML=`<button data-a="step" data-f="${id}" data-v="-1" aria-label="${t}: kevesebb" ${v<2?'disabled':''}>−</button><b>${v}</b><button data-a="step" data-f="${id}" data-v="1" aria-label="${t}: több" ${v>10?'disabled':''}>+</button>`;
+function drawSetup(){
+  const c=S.cfg;
+  $('names').innerHTML=S.names.map((n,i)=>`<div class="row"><input id="name${i}" data-i="${i}" value="${esc(n)}" maxlength="18" autocomplete="off" aria-label="${i+1}. játékos neve">${S.names.length>1?`<button class="sq" data-a="del" data-v="${i}" aria-label="${i+1}. játékos törlése">✕</button>`:''}</div>`).join('');
+  $('add').disabled=S.names.length>5;$('shuffle').disabled=S.names.length<2;
+  seg('mode',{301:'301',501:'501',701:'701',cricket:'Cricket'},c.mode);seg('in',IN,c.in);seg('out',OUT,c.out);
+  $('x01').hidden=c.mode==='cricket';step('legs',c.legs,'Leg');step('sets',c.sets,'Szett');
+  $('resume').hidden=!(S.match&&st&&st.win==null);
+  $('past').innerHTML=S.hist.length?`<h2>Korábbi meccsek</h2>${S.hist.map(h=>`<div class="hist"><div>${h.names.map((n,i)=>i===h.win?`<b>${esc(n)}</b>`:esc(n)).join(' – ')}<small>${new Date(h.at).toLocaleDateString('hu-HU',{month:'short',day:'numeric'})} · ${h.mode==='cricket'?'Cricket':esc(h.mode)} · ${h.mode==='cricket'?'MPR':'átlag'} ${h.avg.map(esc).join(' / ')}</small></div><div class="n">${h.res.map(esc).join('–')}</div></div>`).join('')}<button class="plain" data-a="clear" style="width:100%;margin:0 0 20px">Előzmények törlése</button>`:'';
+}
+
+/* ---------- Játékképernyő ---------- */
+const wins=(p,c)=>c.sets>1?`${p.sets} szett ${p.setsLegs} leg`:`${p.legs} leg`;
+const MARK=['','<path d="M4 18 18 4"/>','<path d="M4 18 18 4M4 4l14 14"/>','<circle cx="11" cy="11" r="9"/><path d="M5.5 16.5l11-11M5.5 5.5l11 11"/>'];
+function drawGame(){
+  const m=S.match,c=m.cfg,p=st.p[st.cur],L=st.p.length,mode=!st.x&&S.input==='sum'?'keys':S.input,d=st.visit?.d||[];
+  const top=`<div class="bar"><button class="plain" data-a="home">Kilépés</button><span>${st.x?c.mode+' · '+OUT[c.out].toLowerCase()+' kiszálló':'Cricket'}<br>${c.sets>1?st.set+'. szett, ':''}${st.leg}. leg</span><button class="plain" data-a="stats">Statisztika</button></div>`;
+  let area;
+  if(st.x){
+    const cols=L<3?L:L<5?2:3;
+    area=`<div id="players" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-auto-rows:minmax(${L>2?76:112}px,1fr)">${st.p.map((q,i)=>`<div class="pl ${i===st.cur?'on':''}" ${i===st.cur?'aria-current="true"':''}><div class="nm"><i>${esc(m.names[i])}</i><span>${c.sets>1?q.sets+' : '+q.setsLegs:q.legs}</span></div><div class="n">${q.score}</div><small>Átlag ${avg(q,1)}${L<3&&q.last!=null?' · előző '+q.last:''}</small></div>`).join('')}</div>`;
+  }else{
+    const g=`style="grid-template-columns:44px repeat(${L},minmax(0,1fr))"`;
+    area=`<div class="ck"><div class="hd" ${g}><span></span>${st.p.map((q,i)=>`<div class="${i===st.cur?'on':''}"><span>${esc(m.names[i])} · ${c.sets>1?q.sets+':'+q.setsLegs:q.legs}</span><b>${q.score}</b></div>`).join('')}</div>${CK.map(n=>`<div ${g} class="${st.p.every(q=>q.marks[n]>=3)?'dead':''}"><div class="lab">${n===25?'Bull':n}</div>${st.p.map((q,i)=>`<div class="${i===st.cur?'cur':''}"><svg viewBox="0 0 22 22" role="img" aria-label="${q.marks[n]||0} találat">${MARK[q.marks[n]||0]}</svg></div>`).join('')}</div>`).join('')}</div>`;
+  }
+  let tip=null;
+  if(st.x&&p.isIn&&p.score<=180)tip=route(p.score,3-d.length,c.out);
+  const sum=st.x?(st.visit?st.visit.start-p.score:0):st.visit?p.score-st.visit.start:0;
+  const vis=mode==='sum'
+    ?`<div id="visit">${[0,1,2].map(i=>`<div class="${tip?.[i]?'tip':''}">${tip?.[i]?nm(tip[i]):''}</div>`).join('')}<div class="sum" aria-live="polite">${typed||'–'}</div></div>`
+    :`<div id="visit">${[0,1,2].map(i=>{const t=tip?.[i-d.length];return d[i]?`<div>${nm(d[i])}</div>`:t?`<div class="tip">${nm(t)}</div>`:'<div></div>'}).join('')}<div class="sum">${sum}</div></div>`;
+  let pad;
+  if(mode==='board')pad=`<svg id="board" viewBox="-116 -116 232 232" role="group" aria-label="Dartstábla, koppints a találat helyére">${BOARD}</svg><div class="keys k3"><button class="w" data-a="undo">Vissza</button><button class="w" data-a="dart" data-k="1" data-n="0">Mellé</button><button class="w" data-a="input" data-v="keys">Gombok</button></div>`;
+  else if(mode==='sum')pad=`<div class="keys k4 q">${[26,41,45,60,81,100,140,180].map(n=>`<button data-a="quick" data-v="${n}">${n}</button>`).join('')}</div><div class="keys k4">${[1,2,3,'<',4,5,6,'B',7,8,9,'U'].map(k=>k==='<'?'<button class="w" data-a="back">Törlés</button>':k==='B'?'<button class="w" data-a="bust">Besokallt</button>':k==='U'?'<button class="w" data-a="undo">Vissza</button>':`<button data-a="num" data-v="${k}">${k}</button>`).join('')}<button class="w" data-a="input" data-v="keys">Nyilanként</button><button data-a="num" data-v="0">0</button><button class="go" style="grid-column:span 2" data-a="ok">Kész</button></div>`;
+  else{
+    const nums=st.x?Array.from({length:20},(_,i)=>i+1):CK.slice(0,6);
+    const key=(n,t)=>`<button data-a="dart" data-n="${n}" ${n===25&&mult===3?'disabled':''}>${t||(mult>1?['','','D','T'][mult]:'')+n}</button>`;
+    const bull=key(25,mult===2?'Bull':'25'),mu=(k,t)=>`<button class="w ${mult===k?'on':''}" data-a="mult" data-v="${k}" aria-pressed="${mult===k}">${t}</button>`;
+    const miss='<button class="w" data-a="dart" data-k="1" data-n="0">Mellé</button>',undo='<button class="w" data-a="undo">Vissza</button>';
+    pad=(st.x?`<div class="keys">${nums.map(n=>key(n)).join('')}${mu(2,'Dupla')}${mu(3,'Tripla')}${bull}${miss}${undo}</div>`:`<div class="keys k4">${nums.map(n=>key(n)).join('')}${bull}${miss}${mu(2,'Dupla')}${mu(3,'Tripla')}<span style="grid-column:span 2;display:grid">${undo}</span></div>`)
+      +`<div class="seg"><button class="plain" data-a="input" data-v="board">Tábla</button>${st.x?'<button class="plain" data-a="input" data-v="sum">Kör összege</button>':''}</div>`;
+  }
+  $('game').innerHTML=top+area+vis+`<div id="msg" role="status">${esc(msg)}</div><div id="pad">${pad}</div>`;
+}
+function table(){
+  const m=S.match,r=(t,f)=>`<tr><td>${t}</td>${st.p.map(p=>`<td>${f(p)}</td>`).join('')}</tr>`,sumUsed=m.log.some(e=>'v' in e);
+  return `<div class="scroll"><table><thead><tr><th></th>${m.names.map(n=>`<th>${esc(n)}</th>`).join('')}</tr></thead><tbody>`
+    +(m.cfg.sets>1?r('Szett',p=>p.sets):'')+r('Nyert leg',p=>p.legs)
+    +(st.x?r('3 nyilas átlag',p=>avg(p,1))+r('Első 9 nyíl átlaga',p=>p.f9d?f1(p.f9p/p.f9d*3):'–')+r('Legjobb kör',p=>p.hv)+r('180',p=>p.c180)+r('140–179',p=>p.c140)+r('100–139',p=>p.c100)+r('Legmagasabb kiszálló',p=>p.hc||'–')
+      +(m.cfg.out==='double'&&!sumUsed?r('Duplák',p=>p.att?`${p.hit}/${p.att} (${Math.round(p.hit/p.att*100)}%)`:'–'):'')
+      :r('Találat körönként (MPR)',p=>avg(p,0))+r('Legjobb kör pontja',p=>p.hv))
+    +r('Legrövidebb leg',p=>p.best?p.best+' nyíl':'–')+r('Dobott nyíl',p=>p.darts)+'</tbody></table></div>';
+}
+function drawEnd(){
+  const m=S.match,p=st.p[st.win],o=st.p.map(q=>m.cfg.sets>1?q.sets:q.legs).join('–');
+  $('end').innerHTML=`<header><h1>${esc(m.names[st.win])} nyert</h1><p>${st.p.length>1?`${m.cfg.sets>1?'Szettek':'Legek'}: ${o}`:`${p.best} nyíl a legjobb leg`}</p></header><div class="wrap">${table()}<div class="foot"><button class="go" data-a="rematch">Visszavágó</button><div class="seg" style="margin-top:8px"><button data-a="undo" style="font-size:16px">Utolsó visszavonása</button><button data-a="home" style="font-size:16px">Új beállítás</button></div></div></div>`;
+}
+function draw(){
+  const over=st&&st.win!=null,v=S.view==='game'&&S.match?(over?'end':'game'):'setup';
+  for(const i of['setup','game','end'])$(i).hidden=i!==v;
+  ({setup:drawSetup,game:drawGame,end:drawEnd})[v]();
+}
+
+/* ---------- Műveletek ---------- */
+function push(e){
+  const m=S.match;m.log.push(e);const who=st.cur;apply(st,m,e);mult=1;typed='';msg='';
+  const n=st.note,name=n&&m.names[n.i];
+  if(n?.t==='bust')msg=`${name} besokallt, marad ${st.p[n.i].score}`;
+  else if(st.cur!==who&&st.p.length>1)msg=`${m.names[st.cur]} következik`;
+  if(n?.t==='win')record();
+  save();draw();
+  try{navigator.vibrate?.(n?80:15)}catch(e){}
+  if(n?.t==='win')scrollTo(0,0);
+  if(n?.t==='leg'||n?.t==='set')ask(`<h2>${esc(name)} nyerte a ${n.t==='set'?'szettet':'leget'}</h2><p>${n.darts} nyíl${n.co?`, kiszálló: ${n.co}`:''}</p><p>${m.names.map((x,i)=>esc(x)+': '+wins(st.p[i],m.cfg)).join('<br>')}</p><div class="seg"><button data-a="undo">Visszavonás</button><button class="go" data-a="close">Következő leg</button></div>`);
+}
+function ask(h){$('dlg').innerHTML=h;if(!$('dlg').open)$('dlg').showModal()}
+function say(t){msg=t;typed='';draw()}
+function total(v){
+  const p=st.p[st.cur],o=S.match.cfg.out;
+  if(st.visit)return say('Előbb fejezd be a kört nyilanként');
+  if(v>180||BAD.includes(v))return say(`${v} pont nem dobható három nyíllal`);
+  if(v===p.score){
+    const min=[1,2,3].find(n=>route(v,n,o));
+    if(!min)return say(`${v} pontról nem lehet kiszállni`);
+    if(min===3)return push({v,n:3});
+    return ask(`<h2>Hány nyílból szálltál ki?</h2><div class="seg">${[1,2,3].filter(n=>n>=min).map(n=>`<button class="go" data-a="fin" data-v="${v}" data-n="${n}">${n}</button>`).join('')}</div><div class="seg"><button data-a="close">Mégse</button></div>`);
+  }
+  push({v});
+}
+function begin(names,cfg){S.match={id:Date.now(),names,cfg:{...cfg},log:[]};st=fresh(S.match);S.view='game';msg=names.length>1?`${names[0]} kezd`:'';mult=1;typed='';save();draw();scrollTo(0,0)}
+const A={
+  add(){S.names.push('Játékos '+(S.names.length+1));drawSetup();$('name'+(S.names.length-1)).select()},
+  del(d){S.names.splice(+d.v,1);drawSetup()},
+  shuffle(){for(let i=S.names.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[S.names[i],S.names[j]]=[S.names[j],S.names[i]]}drawSetup()},
+  cfg(d){S.cfg[d.f]=d.v;drawSetup()},
+  step(d){S.cfg[d.f]=Math.min(11,Math.max(1,S.cfg[d.f]+ +d.v));drawSetup()},
+  start(){
+    const go=()=>begin(S.names.map((n,i)=>n.trim()||'Játékos '+(i+1)),S.cfg);
+    if(S.match?.log.length&&st.win==null)ask('<h2>Új meccs indul</h2><p>A félbehagyott meccs állása elvész.</p><div class="seg"><button data-a="close">Mégse</button><button class="go" data-a="force">Új meccs</button></div>');else go();
+  },
+  force(){$('dlg').close();begin(S.names.map((n,i)=>n.trim()||'Játékos '+(i+1)),S.cfg)},
+  resume(){S.view='game';draw();scrollTo(0,0)},
+  home(){S.view='setup';draw();scrollTo(0,0)},
+  rematch(){const n=S.match.names;begin([...n.slice(1),n[0]],S.match.cfg)},
+  clear(){ask('<h2>Törlöd az előzményeket?</h2><p>Ezt nem lehet visszavonni.</p><div class="seg"><button data-a="close">Mégse</button><button class="on" data-a="wipe">Törlés</button></div>')},
+  wipe(){S.hist=[];$('dlg').close();drawSetup()},
+  mult(d){mult=mult===+d.v?1:+d.v;drawGame()},
+  dart(d){push({d:[+(d.k||mult),+d.n]})},
+  input(d){if(d.v==='sum'&&st.visit)return say('Előbb fejezd be a megkezdett kört');S.input=d.v;typed='';mult=1;msg='';drawGame()},
+  num(d){const t=String(+(typed+d.v));if(+t<=180)typed=t;msg='';drawGame()},
+  back(){typed=typed.slice(0,-1);drawGame()},
+  quick(d){total(+d.v)},
+  ok(){if(typed==='')return say('Írd be a kör összegét');total(+typed)},
+  bust(){if(st.visit)return say('Előbb fejezd be a kört nyilanként');push({v:0,bust:1})},
+  fin(d){$('dlg').close();push({v:+d.v,n:+d.n})},
+  undo(){
+    if($('dlg').open)$('dlg').close();
+    if(typed){typed='';return drawGame()}
+    const m=S.match;if(!m.log.length)return say('Nincs mit visszavonni');
+    const was=st.win!=null;m.log.pop();st=replay(m);if(was){delete m.end;record()}
+    if(st.visit&&S.input==='sum')S.input='keys';
+    mult=1;msg='Visszavonva';draw();
+  },
+  stats(){ask(`<h2>Statisztika</h2>${table()}<div class="seg"><button data-a="close">Bezárás</button></div>`)},
+  close(){$('dlg').close()}
+};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');
+  if(b){if(!b.disabled){A[b.dataset.a](b.dataset);save()}return}
+  const s=e.target.closest('#board [data-n]');if(s)push({d:[+s.dataset.k,+s.dataset.n]});
+});
+document.addEventListener('input',e=>{if(e.target.dataset.i){S.names[+e.target.dataset.i]=e.target.value;save()}});
+document.addEventListener('focusin',e=>{if(e.target.dataset.i&&/^Játékos \d$/.test(e.target.value))e.target.select()});
+
+/* A képernyő ébren tartása, ahol a böngésző engedi */
+async function wake(){try{if(document.visibilityState==='visible')await navigator.wakeLock?.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',wake);document.addEventListener('pointerdown',wake,{once:true});
+
+function boot(d){
+  let o=d&&d.cfg?d:null;
+  if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(o&&o.cfg)S={...S,...o};
+  try{if(S.match)st=replay(S.match)}catch(e){S.match=null;S.view='setup'}
+  draw();window.claude?.hot?.snapshot?.(()=>S);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
